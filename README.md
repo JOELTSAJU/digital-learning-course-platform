@@ -2,19 +2,25 @@
 
 A Django REST Framework-based backend application for managing online courses, lessons, learner enrollment, progress tracking, and certificate generation.
 
-## Features
+## 1. Project Overview
+
+The Digital Learning Course Platform provides a backend system for online learning. It supports three user roles: Learner, Instructor, and Admin.
+
+Learners can browse published courses, enroll, complete lessons, track their learning progress, and retrieve certificates. Instructors can create courses, add lessons, and publish their own courses. Administrators have platform management access.
+
+## 2. Features
 
 ### User Roles
 
-- **Learner:** Browse published courses, enroll, complete lessons, track progress, and retrieve certificates.
+- **Learner:** Browse courses, enroll, complete lessons, track progress, and retrieve certificates.
 - **Instructor:** Create courses, add lessons, and publish their own courses.
 - **Admin:** Manage platform resources and access administrative functionality.
 
 ### Course Management
 
-- Create courses with title and description.
-- Support three course statuses: Draft, Published, and Archived.
-- Display only published courses to learners.
+- Create courses with a title and description.
+- Support Draft, Published, and Archived statuses.
+- Display only published courses in public course listings.
 - Search courses by title and description.
 - Paginated course listing.
 
@@ -54,7 +60,7 @@ A Django REST Framework-based backend application for managing online courses, l
 - Input validation through Django REST Framework serializers.
 - Database constraints for data integrity.
 
-## Technology Stack
+## 3. Technology Stack
 
 - Python
 - Django
@@ -62,7 +68,7 @@ A Django REST Framework-based backend application for managing online courses, l
 - SQLite
 - Django ORM
 
-## Project Structure
+## 4. Project Structure
 
 ```text
 learning_platform/
@@ -70,7 +76,8 @@ learning_platform/
 ├── config/
 │   ├── settings.py
 │   ├── urls.py
-│   └── ...
+│   ├── asgi.py
+│   └── wsgi.py
 │
 ├── courses/
 │   ├── migrations/
@@ -79,72 +86,82 @@ learning_platform/
 │   ├── permissions.py
 │   ├── views.py
 │   ├── urls.py
-│   ├── tests.py
-│   └── ...
+│   ├── admin.py
+│   └── tests.py
 │
 ├── manage.py
 ├── requirements.txt
 └── README.md
 ```
 
-## Project Setup
+## 5. Installation and Setup
 
-### 1. Clone the repository
+### Prerequisites
+
+- Python 3.10 or later
+- pip
+- Git
+
+### Step 1: Clone the repository
 
 ```bash
 git clone https://github.com/JOELTSAJU/digital-learning-course-platform.git
 cd digital-learning-course-platform
 ```
 
-Replace `YOUR_REPOSITORY_URL` with your GitHub repository URL.
-
-### 2. Create a virtual environment
+### Step 2: Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-Activate it:
+Activate the environment.
 
-**Windows PowerShell**
+**Windows PowerShell:**
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-**Linux / macOS**
+**Linux / macOS:**
 
 ```bash
 source venv/bin/activate
 ```
 
-### 3. Install dependencies
+### Step 3: Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Apply database migrations
+### Step 4: Configure environment variables
+
+Configure a secure Django secret key and debug setting through environment variables if your settings are configured to read them.
+
+Do not commit secret keys or `.env` files to the repository.
+
+### Step 5: Apply database migrations
 
 ```bash
 python manage.py migrate
 ```
 
-The migration files are included in the repository.
+Migration files are included in the repository.
 
-### 5. Create an administrator
+### Step 6: Create an administrator
 
 ```bash
 python manage.py createsuperuser
 ```
 
-### 6. Run the development server
+### Step 7: Run the development server
 
 ```bash
 python manage.py runserver
 ```
 
-The application runs at:
+Application URL:
 
 `http://127.0.0.1:8000/`
 
@@ -152,21 +169,140 @@ Django Admin:
 
 `http://127.0.0.1:8000/admin/`
 
-**Configuration note:** The included settings are intended for local development and assessment. Before production deployment, configure a secure secret key, disable debug mode, and use environment-based configuration.
+## 6. API Contract
 
-## API Endpoints
+All API endpoints use the `/api/` prefix.
+
+Protected endpoints require authentication and appropriate role permissions.
+
+### Course APIs
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/courses/` | List published courses |
-| GET | `/api/courses/{id}/` | Retrieve course details |
+| GET | `/api/courses/{id}/` | Retrieve published course details |
 | POST | `/api/instructor/courses/` | Create a draft course |
+| POST | `/api/instructor/courses/{id}/publish/` | Publish an owned course |
+
+**Create a course**
+
+```http
+POST /api/instructor/courses/
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+    "title": "Python Programming",
+    "description": "Learn Python from the basics"
+}
+```
+
+A successful request returns `201 Created`. The course is created with Draft status.
+
+### Lesson APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
 | POST | `/api/instructor/courses/{id}/lessons/` | Add a lesson |
-| POST | `/api/instructor/courses/{id}/publish/` | Publish a course |
-| POST | `/api/courses/{id}/enroll/` | Enroll in a course |
 | POST | `/api/lessons/{id}/complete/` | Complete a lesson |
-| GET | `/api/courses/{id}/progress/` | Retrieve course progress |
-| GET | `/api/courses/{id}/certificate/` | Retrieve certificate |
+
+**Add a lesson**
+
+```http
+POST /api/instructor/courses/1/lessons/
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+    "title": "Introduction to Python",
+    "content": "Learn Python fundamentals",
+    "sequence_number": 1,
+    "required": true
+}
+```
+
+A successful request returns `201 Created`.
+
+### Enrollment API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/courses/{id}/enroll/` | Enroll in a published course |
+
+Example:
+
+```http
+POST /api/courses/1/enroll/
+```
+
+Successful response:
+
+```json
+{
+    "message": "Successfully enrolled",
+    "course": "Python Programming",
+    "enrolled_at": "2026-12-01T10:00:00Z"
+}
+```
+
+- `201 Created`: Enrollment successful.
+- `200 OK`: Already enrolled.
+- `404 Not Found`: Course does not exist or is not published.
+
+### Progress API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/courses/{id}/progress/` | Retrieve learner progress |
+
+Example:
+
+```http
+GET /api/courses/1/progress/
+```
+
+Example response:
+
+```json
+{
+    "course": "Python Programming",
+    "total_required_lessons": 5,
+    "completed_required_lessons": 3,
+    "progress_percentage": 60.0
+}
+```
+
+Progress is calculated using required lessons only.
+
+### Certificate API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/courses/{id}/certificate/` | Retrieve the learner's certificate |
+
+Example:
+
+```http
+GET /api/courses/1/certificate/
+```
+
+Example response:
+
+```json
+{
+    "course": "Python Programming",
+    "certificate_reference": "generated-uuid-reference",
+    "issued_at": "2026-12-01T10:00:00Z"
+}
+```
+
+A certificate is available only after all required lessons are completed.
 
 ### Search and Pagination
 
@@ -186,30 +322,103 @@ Example:
 GET /api/courses/?page=2
 ```
 
-## Authentication
+The paginated response includes:
 
-The application uses Django REST Framework authentication and role-based permissions.
+- `count`: Total matching courses.
+- `next`: Next page URL.
+- `previous`: Previous page URL.
+- `results`: Courses on the current page.
+
+### Common HTTP Status Codes
+
+| Status | Meaning |
+|---|---|
+| 200 | Successful request |
+| 201 | Resource successfully created |
+| 400 | Invalid request or business-rule violation |
+| 401 | Authentication required |
+| 403 | Permission denied |
+| 404 | Resource not found |
+
+## 7. Authentication and Permissions
+
+The application uses Django REST Framework authentication and custom role-based permissions.
 
 API browser login:
 
 `http://127.0.0.1:8000/api-auth/login/`
 
-Access to protected endpoints depends on the authenticated user's role and resource ownership.
+Access is controlled according to the user's role and resource ownership.
 
-## Running Tests
+- Learners can access their own enrollments, progress, and certificates.
+- Instructors can manage their own courses.
+- Administrators have elevated management access.
 
-Run the automated test suite:
+## 8. Architecture and Design
+
+The application follows Django's Model-View-Serializer architecture using Django REST Framework.
+
+### Models
+
+The database consists of six main models:
+
+- **UserProfile:** Stores the role associated with a user.
+- **Course:** Stores course information, instructor, status, and creation timestamp.
+- **Lesson:** Stores lesson content, sequence number, and required/optional status.
+- **Enrollment:** Connects learners to courses.
+- **LessonProgress:** Records completed lessons for each enrollment.
+- **Certificate:** Stores certificate references and issue timestamps.
+
+### Serializers
+
+Serializers validate incoming API data and convert model instances into JSON responses.
+
+They also enforce input validation, including course title and lesson sequence validation.
+
+### Views
+
+API views implement the application business logic, including:
+
+- Course listing and retrieval.
+- Course creation and publishing.
+- Lesson creation and completion.
+- Learner enrollment.
+- Progress calculation.
+- Certificate generation and retrieval.
+
+### Permissions
+
+Custom permission classes enforce role-based access and instructor ownership.
+
+### Database Design and Integrity
+
+The application uses relational models and Django ORM.
+
+Database constraints enforce:
+
+- Unique lesson sequence numbers within a course.
+- Unique learner-course enrollments.
+- Unique lesson completion records per enrollment.
+- One certificate per enrollment.
+
+Transactions and `get_or_create()` are used in important operations to help prevent duplicate records.
+
+## 9. Running Automated Tests
+
+Run the test suite using:
 
 ```bash
 python manage.py test courses
 ```
 
-The test suite currently contains **24 passing tests** covering:
+The project currently contains **24 passing automated tests**.
+
+Test coverage includes:
 
 - Learner enrollment.
 - Duplicate enrollment prevention.
 - Draft and archived course restrictions.
-- Lesson sequence validation.
+- Lesson completion sequence validation.
 - Required and optional lesson progress.
 - Zero-required-lesson progress.
 - Certificate generation and uniqueness.
@@ -221,31 +430,35 @@ The test suite currently contains **24 passing tests** covering:
 - Invalid resource IDs and payload validation.
 - Course search and pagination.
 
-## Database Design
+Additional project checks:
 
-The application uses the following models:
+```bash
+python manage.py check
+```
 
-- **UserProfile:** Stores user roles.
-- **Course:** Stores course information and publication status.
-- **Lesson:** Stores course lessons and their sequence.
-- **Enrollment:** Tracks learner enrollment.
-- **LessonProgress:** Records completed lessons.
-- **Certificate:** Stores issued certificates and unique references.
+```bash
+python manage.py makemigrations --check --dry-run
+```
 
-Database constraints enforce:
+## 10. Known Limitations and Production Hardening
 
-- Unique lesson sequence numbers within a course.
-- Unique learner-course enrollments.
-- Unique lesson completion records per enrollment.
-- One certificate per enrollment.
+### Known Limitations
 
-## Known Limitations and Future Improvements
+- SQLite is used for local development and assessment purposes.
+- Stronger transaction locking and concurrency testing are needed for simultaneous lesson-completion requests.
+- The current application provides backend APIs rather than a complete frontend learning interface.
 
-- SQLite is used for the assessment and local development.
-- Production deployment should use a production-grade database such as PostgreSQL.
-- Database transactions and uniqueness constraints protect important operations against duplicate records. Stronger transaction locking and concurrency testing should be considered for simultaneous lesson-completion requests in production.
-- Additional production hardening would include rate limiting, logging, deployment configuration, and secure environment-based secrets.
+### Production Hardening Considerations
 
-## License
+- Use PostgreSQL or another production-grade relational database.
+- Store secret keys and environment-specific settings securely.
+- Disable Django debug mode in production.
+- Configure allowed hosts and HTTPS.
+- Add API rate limiting and request monitoring.
+- Implement logging and error monitoring.
+- Strengthen transaction locking for concurrent lesson-completion operations.
+- Expand automated tests to cover concurrent requests and production deployment scenarios.
+
+## 11. License
 
 Created as a backend development assessment project.
