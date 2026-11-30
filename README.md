@@ -92,8 +92,8 @@ learning_platform/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd learning_platform
+git clone https://github.com/JOELTSAJU/digital-learning-course-platform.git
+cd digital-learning-course-platform
 ```
 
 Replace `YOUR_REPOSITORY_URL` with your GitHub repository URL.
